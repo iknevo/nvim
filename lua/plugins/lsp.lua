@@ -6,7 +6,6 @@ return {
   {
     "mason-org/mason-lspconfig.nvim",
     opts = {
-      -- only enable the servers listed in nvim-lspconfig below
       automatic_enable = false,
       ensure_installed = {
         "lua_ls",
@@ -23,7 +22,6 @@ return {
   },
   {
     "neovim/nvim-lspconfig",
-    -- blink.cmp 1.x registers its completion capabilities via vim.lsp.config("*") itself
     config = function()
       local servers = {
         lua_ls = {
