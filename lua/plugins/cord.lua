@@ -15,7 +15,7 @@ return {
     },
     hooks = {
       post_activity = function(_, activity)
-        activity.type = 'listening' -- 'playing' | 'listening' | 'watching' | 'competing'
+        activity.type = 'playing' -- 'playing' | 'listening' | 'watching' | 'competing'
         activity.status_display_type = 'name' -- 'name' | 'details' | 'state'
       end,
     },
