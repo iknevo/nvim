@@ -10,6 +10,8 @@ return {
       view = "cmdline",
       format = {
         cmdline = { icon = ":" },
+        search_down = { icon = "/" },
+        search_up = { icon = "/" },
         lua = false,
         help = false,
         filter = false,
