@@ -377,6 +377,8 @@ return {
               return ret
             end,
             layout = {
+              preview = "main",
+              hidden = { "preview" },
               layout = {
                 box = "vertical",
                 width = 35,
