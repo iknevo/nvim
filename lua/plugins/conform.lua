@@ -14,7 +14,12 @@ return {
       },
     },
     opts = {
-      format_on_save = true,
+      format_on_save = function(buf)
+        if vim.g.autoformat == false or vim.b[buf].autoformat == false then
+          return
+        end
+        return { timeout_ms = 1000, lsp_format = "fallback" }
+      end,
       formatters_by_ft = {
         lua = { "stylua" },
         astro = { "prettier" },
@@ -33,6 +38,7 @@ return {
         vue = { "prettier" },
         yaml = { "prettier" },
         rust = { "rustfmt" },
+        python = { "ruff_organize_imports", "ruff_format" },
         http = { "kulala-fmt" },
       },
     },

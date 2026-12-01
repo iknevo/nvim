@@ -1,3 +1,20 @@
+local modified_cache, modified_dirty = {}, true
+local function modified_paths()
+  if modified_dirty then
+    modified_cache = {}
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].modified then
+        local name = vim.api.nvim_buf_get_name(buf)
+        if name ~= "" then
+          modified_cache[vim.fs.normalize(name)] = true
+        end
+      end
+    end
+    modified_dirty = false
+  end
+  return modified_cache
+end
+
 return {
   "folke/snacks.nvim",
   priority = 1000,
@@ -180,14 +197,71 @@ return {
       mode = { "n", "x" },
       desc = "Git Browse (open in browser)",
     },
+    {
+      "<leader>gs",
+      function()
+        Snacks.picker.git_status()
+      end,
+      desc = "Git Status",
+    },
+    {
+      "<leader>gl",
+      function()
+        Snacks.picker.git_log()
+      end,
+      desc = "Git Log",
+    },
+    {
+      "<leader>gf",
+      function()
+        Snacks.picker.git_log_file()
+      end,
+      desc = "Git File History",
+    },
+    {
+      "<leader>gd",
+      function()
+        Snacks.picker.git_diff()
+      end,
+      desc = "Git Diff (hunks)",
+    },
+    {
+      "<leader>sw",
+      function()
+        Snacks.picker.grep_word()
+      end,
+      mode = { "n", "x" },
+      desc = "Grep Word / Selection",
+    },
+    {
+      "<leader>ss",
+      function()
+        Snacks.picker.lsp_symbols()
+      end,
+      desc = "LSP Symbols",
+    },
+    {
+      "<leader>sS",
+      function()
+        Snacks.picker.lsp_workspace_symbols()
+      end,
+      desc = "LSP Workspace Symbols",
+    },
+    {
+      "<leader>cR",
+      function()
+        Snacks.rename.rename_file()
+      end,
+      desc = "Rename File (LSP-aware)",
+    },
   },
   config = function(_, opts)
     require("snacks").setup(opts)
 
     local win = require("snacks.win")
     local dim = win.dim
-    function win:dim(parent, ...)
-      local d = dim(self, parent, ...)
+    function win:dim(parent)
+      local d = dim(self, parent)
       d.height = math.floor(d.height + 0.5)
       d.width = math.floor(d.width + 0.5)
       d.row = math.floor(d.row + 0.5)
@@ -195,10 +269,40 @@ return {
       return d
     end
 
+    Snacks.toggle.option("wrap", { name = "Wrap" }):map("<leader>uw")
+    Snacks.toggle.option("cursorline", { name = "Cursor Line" }):map("<leader>ux")
+    Snacks.toggle.option("spell", { name = "Spell Check" }):map("<C-s>")
+    Snacks.toggle.diagnostics():map("<leader>ud")
+    Snacks.toggle.line_number():map("<leader>ul")
+    Snacks.toggle
+        .new({
+          id = "autoformat",
+          name = "Format on Save (global)",
+          get = function()
+            return vim.g.autoformat ~= false
+          end,
+          set = function(state)
+            vim.g.autoformat = state
+          end,
+        })
+        :map("<leader>uf")
+    Snacks.toggle
+        .new({
+          id = "autoformat_buffer",
+          name = "Format on Save (buffer)",
+          get = function()
+            return vim.b.autoformat ~= false
+          end,
+          set = function(state)
+            vim.b.autoformat = state
+          end,
+        })
+        :map("<leader>uF")
+
     local group = vim.api.nvim_create_augroup("SnacksExplorerBufModified", { clear = true })
     local refresh = require("snacks.util").debounce(function()
       for _, picker in
-        ipairs(require("snacks.picker").get({ source = "explorer", tab = false }) or {})
+      ipairs(require("snacks.picker").get({ source = "explorer", tab = false }) or {})
       do
         if picker and not picker.closed then
           picker.list:update({ force = true })
@@ -206,9 +310,10 @@ return {
       end
     end, { ms = 50 })
 
-    vim.api.nvim_create_autocmd({ "BufModifiedSet", "BufDelete" }, {
+    vim.api.nvim_create_autocmd({ "BufModifiedSet", "BufDelete", "BufUnload", "BufFilePost" }, {
       group = group,
       callback = function()
+        modified_dirty = true
         refresh()
       end,
     })
@@ -220,8 +325,8 @@ return {
           box = "vertical",
           width = 0,
           height = 0,
-          { win = "input", height = 1, border = "bottom" },
-          { win = "list", border = "none" },
+          { win = "input", height = 1,     border = "bottom" },
+          { win = "list",  border = "none" },
         },
       },
     }
@@ -233,8 +338,8 @@ return {
           height = 0,
           {
             box = "vertical",
-            { win = "input", height = 1, border = "bottom" },
-            { win = "list", border = "none" },
+            { win = "input", height = 1,     border = "bottom" },
+            { win = "list",  border = "none" },
           },
           { win = "preview", title = "{preview}", width = 0.5, border = "left" },
         },
@@ -353,26 +458,13 @@ return {
             format = function(item, picker)
               local fmt = require("snacks.picker.format")
               local ret = fmt.file(item, picker)
-              if not item.dir and item.file then
-                for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-                  if vim.api.nvim_buf_is_loaded(buf) then
-                    local name = vim.api.nvim_buf_get_name(buf)
-                    if
-                      name ~= ""
-                      and vim.fn.fnamemodify(name, ":p") == vim.fn.fnamemodify(item.file, ":p")
-                    then
-                      if vim.bo[buf].modified then
-                        ret[#ret + 1] = {
-                          col = 0,
-                          virt_text = { { "●", "SnacksPickerBufModified" }, { " " } },
-                          virt_text_pos = "right_align",
-                          hl_mode = "combine",
-                        }
-                      end
-                      break
-                    end
-                  end
-                end
+              if not item.dir and item.file and modified_paths()[vim.fs.normalize(item.file)] then
+                ret[#ret + 1] = {
+                  col = 0,
+                  virt_text = { { "●", "SnacksPickerBufModified" }, { " " } },
+                  virt_text_pos = "right_align",
+                  hl_mode = "combine",
+                }
               end
               return ret
             end,
@@ -426,10 +518,10 @@ return {
             deleted   = "-",
             renamed   = ">",
             untracked = "?",
-            unstaged = "",
-            conflict = "!",
+            unstaged  = "",
+            conflict  = "!",
             -- staged    = "●",
-            staged = "✓",
+            staged    = "✓",
             ignored   = "○",
           },
         },
@@ -502,22 +594,22 @@ return {
 ⢀⣾⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢿⠀⠀⠀⠀⠀⠀⠀⠀⠀
 
 ]],
--- header = [[
---                    ▄ ▄                   
---                ▄   ▄▄▄     ▄ ▄▄▄ ▄ ▄     
---                █ ▄ █▄█ ▄▄▄ █ █▄█ █ █     
---             ▄▄ █▄█▄▄▄█ █▄█▄█▄▄█▄▄█ █     
---           ▄ █▄▄█ ▄ ▄▄ ▄█ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄  
---           █▄▄▄▄ ▄▄▄ █ ▄ ▄▄▄ ▄ ▄▄▄ ▄ ▄ █ ▄
---         ▄ █ █▄█ █▄█ █ █ █▄█ █ █▄█ ▄▄▄ █ █
---         █▄█ ▄ █▄▄█▄▄█ █ ▄▄█ █ ▄ █ █▄█▄█ █
---             █▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█ █▄█▄▄▄█    
---           ]]
---     header = [[
--- ╭───────────────────────────────────────╮
--- │   “The best code is no code at all.”  │
--- ╰───────────────────────────────────────╯
--- ]],
+          -- header = [[
+          --                    ▄ ▄
+          --                ▄   ▄▄▄     ▄ ▄▄▄ ▄ ▄
+          --                █ ▄ █▄█ ▄▄▄ █ █▄█ █ █
+          --             ▄▄ █▄█▄▄▄█ █▄█▄█▄▄█▄▄█ █
+          --           ▄ █▄▄█ ▄ ▄▄ ▄█ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+          --           █▄▄▄▄ ▄▄▄ █ ▄ ▄▄▄ ▄ ▄▄▄ ▄ ▄ █ ▄
+          --         ▄ █ █▄█ █▄█ █ █ █▄█ █ █▄█ ▄▄▄ █ █
+          --         █▄█ ▄ █▄▄█▄▄█ █ ▄▄█ █ ▄ █ █▄█▄█ █
+          --             █▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█ █▄█▄▄▄█
+          --           ]]
+          --     header = [[
+          -- ╭───────────────────────────────────────╮
+          -- │   “The best code is no code at all.”  │
+          -- ╰───────────────────────────────────────╯
+          -- ]],
         },
         sections = {
           { section = "header" },

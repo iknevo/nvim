@@ -22,6 +22,7 @@ return {
   },
   {
     "neovim/nvim-lspconfig",
+    dependencies = { "saghen/blink.cmp" },
     config = function()
       local servers = {
         lua_ls = {
@@ -63,6 +64,8 @@ return {
         basedpyright = {},
         ruff = {},
       }
+
+      vim.lsp.config("*", { capabilities = require("blink.cmp").get_lsp_capabilities() })
 
       for name, opts in pairs(servers) do
         if next(opts) ~= nil then

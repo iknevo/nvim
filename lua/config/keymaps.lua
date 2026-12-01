@@ -92,9 +92,6 @@ map({ "n", "x" }, "<leader>p", '"+p', { desc = "Paste from system clipboard afte
 -- map("x", "p", '"_dP', { desc = "Paste Without Yank" })
 map("x", "p", 'P', { desc = "Paste Without Yank" })
 
--- Toggle spell check
-map("n", "<C-s>", "<cmd>set spell!<cr>", { desc = "Toggle spell check", silent = true })
-
 -- better command
 map("n", ";", ":", { desc = "CMD enter command mode" })
 
@@ -114,11 +111,6 @@ map("n", "J", "mzJ`z", { desc = "Join Lines" })
 -- Duplicate line and comment the first line
 map("n", "ycc", '"yy" . v:count1 . "gcc\']p"', { remap = true, expr = true })
 
--- Toggle cursor line
-map("n", "<leader>ux", function()
-  vim.wo.cursorline = not vim.wo.cursorline
-end, { desc = "Toggle cursor line" })
-
 map("n", "H", "^", { desc = "Start of the line" })
 map("n", "L", "$", { desc = "End of the line" })
 
@@ -128,18 +120,3 @@ map("n", "U", "<C-r>", { desc = "Redo last change" })
 map("n", "Q", "<nop>")
 
 map("x", "u", "~", { desc = "Toggle case" })
-
-map("n", "<leader>uw", function()
-  vim.wo.wrap = not vim.wo.wrap
-end, { desc = "Toggle Wrap" })
-
-map("n", "<leader>ud", function()
-  vim.diagnostic.enable(not vim.diagnostic.is_enabled())
-end, { desc = "Toggle Diagnostics" })
-
--- toggle line numbers
-map("n", "<leader>ul", function()
-  local enabled = vim.opt.number:get()
-  vim.opt.number = not enabled
-  vim.opt.relativenumber = not enabled
-end, { desc = "Toggle line numbers" })
