@@ -89,7 +89,8 @@ map({ "n", "x" }, "<leader>y", '"+y', { desc = "Yank to system clipboard" })
 map({ "n", "x" }, "<leader>p", '"+p', { desc = "Paste from system clipboard after" })
 
 -- paste without yank
-map("x", "p", '"_dP', { desc = "Paste Without Yank" })
+-- map("x", "p", '"_dP', { desc = "Paste Without Yank" })
+map("x", "p", 'P', { desc = "Paste Without Yank" })
 
 -- Toggle spell check
 map("n", "<C-s>", "<cmd>set spell!<cr>", { desc = "Toggle spell check", silent = true })
