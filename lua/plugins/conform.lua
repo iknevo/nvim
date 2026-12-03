@@ -38,6 +38,7 @@ return {
         vue = { "prettier" },
         yaml = { "prettier" },
         rust = { "rustfmt" },
+        go = { lsp_format = "prefer" },
         python = { "ruff_organize_imports", "ruff_format" },
         http = { "kulala-fmt" },
       },

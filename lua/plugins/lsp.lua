@@ -17,6 +17,7 @@ return {
         "svelte",
         "oxlint",
         "eslint",
+        "gopls",
       },
     },
   },
@@ -63,6 +64,31 @@ return {
         vtsls = {},
         basedpyright = {},
         ruff = {},
+        gopls = {
+          settings = {
+            gopls = {
+              gofumpt = true,
+              usePlaceholders = true,
+              completeUnimported = true,
+              staticcheck = true,
+              semanticTokens = true,
+              analyses = {
+                nilness = true,
+                unusedparams = true,
+                unusedwrite = true,
+                useany = true,
+              },
+              hints = {
+                assignVariableTypes = true,
+                compositeLiteralFields = true,
+                constantValues = true,
+                functionTypeParameters = true,
+                parameterNames = true,
+                rangeVariableTypes = true,
+              },
+            },
+          },
+        },
       }
 
       vim.lsp.config("*", { capabilities = require("blink.cmp").get_lsp_capabilities() })
@@ -73,6 +99,30 @@ return {
         end
         vim.lsp.enable(name)
       end
+
+      -- Go: organize imports (add missing / remove unused) on save via gopls.
+      -- Formatting itself is done by conform (lsp_format fallback -> gopls + gofumpt).
+      vim.api.nvim_create_autocmd("BufWritePre", {
+        group = vim.api.nvim_create_augroup("my.go.imports", { clear = true }),
+        pattern = "*.go",
+        callback = function(args)
+          if vim.g.autoformat == false or vim.b[args.buf].autoformat == false then
+            return
+          end
+          local client = vim.lsp.get_clients({ bufnr = args.buf, name = "gopls" })[1]
+          if not client then
+            return
+          end
+          local params = vim.lsp.util.make_range_params(0, client.offset_encoding)
+          params.context = { only = { "source.organizeImports" }, diagnostics = {} }
+          local res = client:request_sync("textDocument/codeAction", params, 1000, args.buf)
+          for _, action in ipairs(res and res.result or {}) do
+            if action.edit then
+              vim.lsp.util.apply_workspace_edit(action.edit, client.offset_encoding)
+            end
+          end
+        end,
+      })
 
       vim.api.nvim_create_autocmd("LspAttach", {
         group = vim.api.nvim_create_augroup("my.lsp.keymaps", { clear = true }),
