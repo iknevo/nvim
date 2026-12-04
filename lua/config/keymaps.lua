@@ -96,7 +96,7 @@ map("x", "p", 'P', { desc = "Paste Without Yank" })
 map("n", ";", ":", { desc = "CMD enter command mode" })
 
 map("n", "-", "<C-w>s", { desc = "Split Window Below" })
-map("n", "|", "<C-w>v", { desc = "Split Window Right" })
+map("n", "=", "<C-w>v", { desc = "Split Window Right" })
 
 map("n", "<leader>we", "<C-w>=", { desc = "Equalize Windows" })
 map("n", "<leader>wd", "<C-W>c", { desc = "Delete Window" })

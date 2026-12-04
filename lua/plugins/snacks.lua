@@ -448,6 +448,16 @@ return {
             hidden = false,
             ignored = false,
             auto_close = true,
+            win = {
+              list = {
+                keys = {
+                  ["v"] = "edit_split",
+                  ["s"] = "edit_vsplit",
+                  ["<c-s>"] = false,
+                  ["<c-v>"] = false,
+                },
+              },
+            },
             icons = {
               tree = {
                 vertical = "  ",
