@@ -480,7 +480,8 @@ return {
             end,
             layout = {
               preview = "main",
-              hidden = { "preview" },
+              hidden = { "preview", "input" },
+              auto_hide = { "input" },
               layout = {
                 box = "vertical",
                 width = 35,
